@@ -6,6 +6,8 @@ Every user-visible change is recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-31
+
 ### Fixed
 - Deleting a recording now removes it from the sidebar's Recent list at once, not only after
   a restart.
