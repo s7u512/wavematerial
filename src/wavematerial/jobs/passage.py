@@ -8,6 +8,7 @@ transcribed, and while it runs the scheduler starts nothing (`Scheduler.try_hold
 from __future__ import annotations
 
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -17,6 +18,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from wavematerial.jobs.scheduler import Scheduler
+
+log = logging.getLogger(__name__)
 
 RUNNER = [sys.executable, "-m", "wavematerial.engine.passage"]
 
@@ -44,24 +47,25 @@ class Passages:
                 return "Another passage is being transcribed."
             if not scheduler.try_hold():
                 return "A recording is being transcribed. Try again when it's done."
-            job_dir = scheduler.job_dir(job.id)
-            fd, name = tempfile.mkstemp(prefix=".passage.", suffix=".json", dir=job_dir)
-            os.close(fd)
-            out = Path(name)
-            settings = scheduler.settings()
-            spec = {
-                "source": str(job.source),
-                "job_dir": str(job_dir),
-                "start": start,
-                "end": end,
-                "models_dir": str(scheduler.paths.models_dir(settings)),
-                "choice": asdict(scheduler._choice()),
-                "key_terms": key_terms,
-                "out": str(out),
-            }
-            run = PassageRun(job.id)
-            log_file = (job_dir / "worker.log").open("ab")
+            out = log_file = None
             try:
+                job_dir = scheduler.job_dir(job.id)
+                fd, name = tempfile.mkstemp(prefix=".passage.", suffix=".json", dir=job_dir)
+                os.close(fd)
+                out = Path(name)
+                settings = scheduler.settings()
+                spec = {
+                    "source": str(job.source),
+                    "job_dir": str(job_dir),
+                    "start": start,
+                    "end": end,
+                    "models_dir": str(scheduler.paths.models_dir(settings)),
+                    "choice": asdict(scheduler._choice()),
+                    "key_terms": key_terms,
+                    "out": str(out),
+                }
+                run = PassageRun(job.id)
+                log_file = (job_dir / "worker.log").open("ab")
                 run.proc = subprocess.Popen(
                     [*RUNNER, json.dumps(spec)],
                     stdin=subprocess.DEVNULL,
@@ -69,9 +73,15 @@ class Passages:
                     stderr=log_file,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
-            except OSError:
-                log_file.close()
-                scheduler.release_hold()
+            except BaseException as exc:
+                scheduler.release_hold()  # or the queue would never start anything again
+                if log_file:
+                    log_file.close()
+                if out:
+                    out.unlink(missing_ok=True)
+                if isinstance(exc, OSError):
+                    log.exception("Could not start transcribing a passage of job %s", job.id)
+                    return f"The passage could not be transcribed: {exc.strerror or exc}."
                 raise
             self.current = run
             threading.Thread(

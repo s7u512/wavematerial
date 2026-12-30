@@ -16,6 +16,7 @@ Every user-visible change is recorded here. The format follows
   on Transcribing.
 - After an unexpected error during a transcription, such as a full disk, the recording can
   be deleted or retried without restarting WaveMaterial.
+- If **Transcribe again** on a passage can't start, it says why, and the queue keeps going.
 
 ## [1.2.0] - 2026-11-22
 

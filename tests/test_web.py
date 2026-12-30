@@ -808,3 +808,15 @@ def test_the_update_buttons_explain_themselves(web, monkeypatch):
     monkeypatch.setattr(ctx.installer, "all_installed", lambda: True)
     library = _get(client, "/library").get_data(as_text=True)
     assert "WaveMaterial 99.0.0 is available" in library  # the sidebar notice
+
+
+def test_a_passage_that_cant_start_says_why_and_frees_the_queue(web):
+    ctx, client, tmp = web
+    client.set_cookie(COOKIE, "secret-token", domain="127.0.0.1")
+    (tmp / "apollo11.wav").write_bytes(b"\0")
+    job = ctx.store.add(tmp / "apollo11.wav", min_speakers=1, max_speakers=2)
+    ctx.store.set_state(job.id, "done")  # its folder is missing, so nothing can be written
+
+    r = _post(client, f"/jobs/{job.id}/passage", json={"start": 1.0, "end": 2.0})
+    assert r.status_code == 409 and "could not be transcribed" in r.get_json()["error"]
+    assert ctx.scheduler.try_hold()
