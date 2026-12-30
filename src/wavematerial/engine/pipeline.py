@@ -125,6 +125,7 @@ def run(
     if (job_dir / TIMINGS).exists():
         timed = [[Word(*w) for w in ws] for ws in _load_json(job_dir / TIMINGS)]
     else:
+        report("timings", 0.0)
         parakeet = get_model(models, "parakeet-tdt-0.6b-v3-int8").folder(models_dir)
         timed = word_timings(
             audio, chunks, parakeet, choice.threads, lambda i: report("timings", (i + 1) / n)

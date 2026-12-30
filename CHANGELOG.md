@@ -25,6 +25,8 @@ Every user-visible change is recorded here. The format follows
 - **Transcribe again** keeps the whole name: "Interview (Part A)" becomes "Interview
   (Part A) (2)", not "Interview (2)".
 - Cancelling an update while it is being unpacked no longer leaves it shown as waiting.
+- The time shown for **Word timings** in a recording's details includes loading the model
+  and the first chunk, and is no longer missing for short recordings.
 
 ## [1.2.0] - 2026-11-22
 
