@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 import webbrowser
@@ -576,8 +577,8 @@ def register(app: Flask) -> None:
     # ---- transcribe again (a whole recording, as a new entry) -----------------------------
     def _again_name(ctx: AppContext, job: Job) -> str:
         base = format.title(job.name, job.source)
-        base = base[: base.rfind(" (")] if base.endswith(")") and " (" in base else base
-        taken = {j.name for j in ctx.store.all()}
+        base = re.sub(r"(?<=\S) \(\d{1,3}\)$", "", base)  # an earlier copy's number, not a year
+        taken = {format.title(j.name, j.source) for j in ctx.store.all()}
         n = 2
         while f"{base} ({n})" in taken:
             n += 1

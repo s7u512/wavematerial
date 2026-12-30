@@ -853,3 +853,20 @@ def test_moving_the_models_holds_the_queue_and_a_failure_can_be_tried_again(web,
     page = _get(client, "/settings/models").get_data(as_text=True)
     assert held == [True] and "Could not move the models" in page
     assert "Moving the models" not in page and ctx.scheduler.try_hold()
+
+
+@pytest.mark.parametrize(
+    ("name", "again"),
+    [
+        ("Interview (Part A)", "Interview (Part A) (2)"),
+        ("Interview (1969)", "Interview (1969) (2)"),
+        ("Interview (2)", "Interview (3)"),
+    ],
+)
+def test_transcribe_again_only_replaces_its_own_number_in_the_name(web, name, again):
+    ctx, client, tmp = web
+    client.set_cookie(COOKIE, "secret-token", domain="127.0.0.1")
+    source = tmp / f"{name}.wav"
+    source.write_bytes(b"\0")
+    job = ctx.store.add(source, min_speakers=1, max_speakers=2)
+    assert f"<strong>{again}</strong>" in _get(client, f"/jobs/{job.id}/again").get_data(True)
