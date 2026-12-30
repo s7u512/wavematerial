@@ -248,6 +248,8 @@ class Updater:
                 assert staging is not None
                 file = unpack(file, name.removesuffix(".tar.gz"), staging)
             self._file, self.state = file, "waiting"
+            if self._cancel:  # cancelled while checking or unpacking
+                raise _Cancelled
             when_ready()
         except _Cancelled:
             self.state = "idle"

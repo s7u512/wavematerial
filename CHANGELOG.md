@@ -24,6 +24,7 @@ Every user-visible change is recorded here. The format follows
 - A new recording never takes over files left behind by a deleted one.
 - **Transcribe again** keeps the whole name: "Interview (Part A)" becomes "Interview
   (Part A) (2)", not "Interview (2)".
+- Cancelling an update while it is being unpacked no longer leaves it shown as waiting.
 
 ## [1.2.0] - 2026-11-22
 

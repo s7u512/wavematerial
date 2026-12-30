@@ -167,3 +167,15 @@ def test_windows_modes_start_the_installer_the_right_way(tmp_path, monkeypatch, 
     u._file, u.state, u.mode = setup, "ready", mode
     u.apply()
     assert started == [[str(setup), *args]]
+
+
+def test_cancelling_while_it_unpacks_goes_back_to_idle(release, monkeypatch):
+    install, publish, tmp_path = release
+    publish(_tarball(ASSET.removesuffix(".tar.gz")))
+    checker = UpdateChecker(tmp_path / "update.json")
+    checker._check()
+    u, ready, unpack = up.Updater(tmp_path / "cache", install), threading.Event(), up.unpack
+    monkeypatch.setattr(up, "unpack", lambda *a: (u.cancel(), unpack(*a))[1])
+    u.start(checker.status.latest, checker.status.assets, "self", ready.set)
+    u._thread.join(20)
+    assert u.state == "idle" and not ready.is_set(), u.error
