@@ -492,6 +492,32 @@ def test_interface_preferences_are_saved_and_bad_values_ignored(web):
     assert (s.sidebar_width, s.panel_width) == (300, 0)  # 9999 is out of range: ignored
 
 
+def test_a_deleted_recording_leaves_the_sidebar_and_its_page_leads_back(web, apollo, monkeypatch):
+    ctx, client, tmp = web
+    monkeypatch.setattr(ctx.installer, "all_installed", lambda: True)
+    client.set_cookie(COOKIE, "secret-token", domain="127.0.0.1")
+    (tmp / "apollo11.wav").write_bytes(b"\0")
+    job = ctx.store.add(tmp / "apollo11.wav", min_speakers=1, max_speakers=2)
+    write_artifact(ctx.scheduler.job_dir(job.id), apollo)
+    ctx.store.set_state(job.id, "done")
+
+    # The list reloads itself on the "refresh" event that deleting sends.
+    page = _get(client, "/library").get_data(as_text=True)
+    nav = page[page.index('<div id="nav-list"') :].split(">")[0]
+    assert 'hx-get="/sidebar/search"' in nav and "refresh from:body" in nav
+    assert "refresh" in _post(client, f"/jobs/{job.id}/delete").headers["HX-Trigger"]
+    assert "apollo11" not in _get(client, "/sidebar/search?q=").get_data(as_text=True)
+
+    # A page the user goes to keeps the sidebar; htmx gets only the message, for the toast.
+    url, html = f"/jobs/{job.id}/edit", {"Accept": "text/html,*/*;q=0.8"}
+    gone = _get(client, url, headers=html)
+    body = gone.get_data(as_text=True)
+    assert gone.status_code == 404
+    assert 'class="sidebar"' in body and 'class="back-link" href="/library"' in body
+    part = _get(client, url, headers={**html, "HX-Request": "true"})
+    assert part.status_code == 404 and "sidebar" not in part.get_data(as_text=True)
+
+
 def test_sidebar_search_finds_titles_and_transcript_text(web):
     ctx, client, tmp = web
     client.set_cookie(COOKIE, "secret-token", domain="127.0.0.1")

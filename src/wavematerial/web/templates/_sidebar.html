@@ -14,7 +14,8 @@
     <input type="search" name="q" placeholder="Search recordings" aria-label="Search recordings by title or text" autocomplete="off"
            hx-get="/sidebar/search" hx-trigger="input changed delay:250ms, search" hx-target="#nav-list">
   </form>
-  <div id="nav-list">{% include "_nav_list.html" %}</div>
+  {# Refreshed when a recording is deleted; a search in progress stays a search. #}
+  <div id="nav-list" hx-get="/sidebar/search" hx-include=".nav-search input" hx-trigger="refresh from:body">{% include "_nav_list.html" %}</div>
   <div class="sidebar-spacer"></div>
   {% if update_version %}<a class="nav-item nav-update" href="/settings#updates" title="WaveMaterial {{ update_version }} is available">{{ icon("refresh") }}<span class="nav-label">Version {{ update_version }} is available</span></a>{% endif %}
   {% include "_engine.html" %}

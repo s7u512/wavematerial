@@ -1305,6 +1305,11 @@ def register(app: Flask) -> None:
 
     @app.errorhandler(404)
     def not_found(_):
+        # A page the user went to gets the app around the message, so there is a way back;
+        # htmx and fetch() only need the text.
+        page = "text/html" in request.headers.get("Accept", "")
+        if page and "HX-Request" not in request.headers:
+            return render_template("not_found.html", **_shell(_ctx(), "")), 404
         return render_template("_message.html", message="That item no longer exists."), 404
 
     @app.errorhandler(409)

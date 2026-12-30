@@ -6,6 +6,12 @@ Every user-visible change is recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Deleting a recording now removes it from the sidebar's Recent list at once, not only after
+  a restart.
+- Opening something that no longer exists shows a normal page with the sidebar and a link
+  to the library, not a blank page with no way back.
+
 ## [1.2.0] - 2026-11-22
 
 ### Added

@@ -1,0 +1,16 @@
+{# SPDX-License-Identifier: GPL-2.0-only WITH Universal-FOSS-exception-1.0 #}
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Not found · WaveMaterial{% endblock %}
+{% block main %}
+<header class="page-head">
+  <div>
+    <a class="back-link" href="/library">{{ icon("back", 14) }} Library</a>
+    <h1>Not found</h1>
+  </div>
+</header>
+<div class="banner banner-danger" role="alert">
+  {{ icon("alert") }}
+  <div><strong>That item no longer exists.</strong> It may have been deleted. The library lists the recordings you have.</div>
+</div>
+{% endblock %}
