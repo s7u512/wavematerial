@@ -870,3 +870,18 @@ def test_transcribe_again_only_replaces_its_own_number_in_the_name(web, name, ag
     source.write_bytes(b"\0")
     job = ctx.store.add(source, min_speakers=1, max_speakers=2)
     assert f"<strong>{again}</strong>" in _get(client, f"/jobs/{job.id}/again").get_data(True)
+
+
+def test_closing_the_app_ends_a_passage_being_transcribed(web, monkeypatch):
+    import sys
+
+    from wavematerial.jobs import passage
+
+    ctx, _, tmp = web
+    (tmp / "apollo11.wav").write_bytes(b"\0")
+    job = ctx.store.add(tmp / "apollo11.wav", min_speakers=1, max_speakers=2)
+    ctx.scheduler.job_dir(job.id).mkdir(parents=True)
+    monkeypatch.setattr(passage, "RUNNER", [sys.executable, "-c", "import time; time.sleep(60)"])
+    assert ctx.passages.start(ctx.scheduler, job, 0.0, 1.0, []) == ""
+    ctx.passages.shutdown()
+    assert ctx.passages.current.proc.poll() is not None

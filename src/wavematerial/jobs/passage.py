@@ -110,3 +110,13 @@ class Passages:
         run = self.current
         if run and run.state == "running" and run.proc:
             run.proc.terminate()
+
+    def shutdown(self) -> None:
+        """The app is closing: end a running passage."""
+        run = self.current
+        if run and run.proc and run.proc.poll() is None:
+            run.proc.terminate()
+            try:
+                run.proc.wait(5)
+            except subprocess.TimeoutExpired:
+                run.proc.kill()

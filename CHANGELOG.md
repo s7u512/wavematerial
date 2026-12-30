@@ -27,6 +27,8 @@ Every user-visible change is recorded here. The format follows
 - Cancelling an update while it is being unpacked no longer leaves it shown as waiting.
 - The time shown for **Word timings** in a recording's details includes loading the model
   and the first chunk, and is no longer missing for short recordings.
+- Quitting while a passage is being transcribed again no longer leaves it running in the
+  background.
 
 ## [1.2.0] - 2026-11-22
 

@@ -228,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         log.info("Shutting down")
         scheduler.shutdown()
+        ctx.passages.shutdown()  # after the scheduler, which would start the next job
         ctx.playback.shutdown()
         server.close()
         lock.release()
