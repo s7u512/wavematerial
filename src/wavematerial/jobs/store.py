@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -136,6 +137,8 @@ class JobStore:
         with self._db() as db:
             db.execute("PRAGMA journal_mode=WAL")
         self._migrate()
+        self._add_lock = threading.Lock()
+        self._last_id = 0  # the highest id given out since the app started
 
     def _migrate(self) -> None:
         """Create the tables, or bring a database from an older version up to date.
@@ -191,15 +194,23 @@ class JobStore:
         key_terms=(),
         duration: float | None = None,
         start: bool = True,
+        above: int = 0,
     ) -> Job:
-        """Add a job: queued at the end, or (start=False) "new" until start() is called."""
-        with self._db() as db:
+        """Add a job: queued at the end, or (start=False) "new" until start() is called.
+
+        Its id is new since the app started and higher than `above`, so a deleted job's id
+        (and whatever is left in its folder) is never taken over.
+        """
+        with self._add_lock, self._db() as db:
+            highest = db.execute("SELECT COALESCE(MAX(id), 0) FROM jobs").fetchone()[0]
+            job_id = max(highest, self._last_id, above) + 1
             position = db.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM jobs").fetchone()[0]
-            cur = db.execute(
-                "INSERT INTO jobs (name, source, fingerprint, min_speakers, max_speakers,"
+            db.execute(
+                "INSERT INTO jobs (id, name, source, fingerprint, min_speakers, max_speakers,"
                 " key_terms, state, position, duration, created_at)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (
+                    job_id,
                     source.name,
                     str(source),
                     fingerprint(source),
@@ -212,7 +223,7 @@ class JobStore:
                     _now(),
                 ),
             )
-            job_id = cur.lastrowid
+            self._last_id = job_id
         return self.get(job_id)
 
     def get(self, job_id: int) -> Job:

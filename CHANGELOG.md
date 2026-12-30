@@ -21,6 +21,7 @@ Every user-visible change is recorded here. The format follows
   the models go back where they were and you can try again without a restart.
 - **Replace** in the editor moves on to the next match, instead of replacing inside the text
   it has just put in.
+- A new recording never takes over files left behind by a deleted one.
 
 ## [1.2.0] - 2026-11-22
 

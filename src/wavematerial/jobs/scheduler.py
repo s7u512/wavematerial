@@ -73,6 +73,14 @@ class Scheduler:
     def job_dir(self, job_id: int) -> Path:
         return self.paths.jobs_dir / str(job_id)
 
+    def _highest_folder(self) -> int:
+        """The highest job id with a folder, which may outlive its job (say, a file in use)."""
+        try:
+            return max((int(p.name) for p in self.paths.jobs_dir.iterdir() if p.name.isdecimal()),
+                       default=0)  # fmt: skip
+        except FileNotFoundError:
+            return 0
+
     # ---- controls ----------------------------------------------------------------------
 
     def add(
@@ -86,6 +94,7 @@ class Scheduler:
             key_terms=key_terms,
             duration=_probe_duration(source),
             start=start,
+            above=self._highest_folder(),
         )
         log_event(self.job_dir(job.id), "queued" if start else "added, not started")
         if start:

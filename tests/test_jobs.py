@@ -270,3 +270,20 @@ def test_an_error_while_running_ends_the_worker_and_frees_the_queue(env, monkeyp
         time.sleep(0.05)
     assert not sched.busy and procs[0].poll() is not None
     sched.remove(job.id)  # not refused as still running
+
+
+def test_a_deleted_jobs_id_and_leftover_files_are_never_taken_over(env, monkeypatch):
+    from wavematerial.jobs import scheduler
+
+    sched, store, source = env()
+    first = sched.add(source, min_speakers=1, max_speakers=2)
+    sched.remove(first.id)
+    second = sched.add(source, min_speakers=1, max_speakers=2)
+    assert second.id != first.id
+
+    with monkeypatch.context() as m:  # a file in use: the folder can't be removed
+        m.setattr(scheduler.shutil, "rmtree", lambda *a, **k: None)
+        sched.remove(second.id)
+    restarted = Scheduler(JobStore(store.db_path), sched.paths, Settings, [CPU], cores=4)
+    third = restarted.add(source, min_speakers=1, max_speakers=2)
+    assert third.id not in (first.id, second.id)
