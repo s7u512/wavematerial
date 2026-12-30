@@ -17,6 +17,8 @@ Every user-visible change is recorded here. The format follows
 - After an unexpected error during a transcription, such as a full disk, the recording can
   be deleted or retried without restarting WaveMaterial.
 - If **Transcribe again** on a passage can't start, it says why, and the queue keeps going.
+- Changing the models folder waits for no transcription to be running, and if the move fails,
+  the models go back where they were and you can try again without a restart.
 
 ## [1.2.0] - 2026-11-22
 

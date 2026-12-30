@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import logging
-import shutil
 import threading
 import time
 import webbrowser
@@ -1182,23 +1181,24 @@ def register(app: Flask) -> None:
         target = folders.models_folder_for(Path(chosen), ctx.manifest) if chosen else None
         if target and target != ctx.models_dir():
             ctx_move.problem = folders.problem_with(target)
+            if not ctx_move.problem and not ctx.scheduler.try_hold():
+                ctx_move.problem = "A transcription is running. Move the models once it's done."
         if target and target != ctx.models_dir() and not ctx_move.problem:
             source = ctx.models_dir()
 
             def move():
                 try:
-                    ctx_move.message = "Moving the models…"
-                    target.mkdir(parents=True, exist_ok=True)
-                    for m in ctx.manifest:
-                        if m.folder(source).exists() and not m.folder(target).exists():
-                            shutil.move(m.folder(source), m.folder(target))
+                    folders.move_models(source, target, ctx.manifest)
                     ctx.save_settings(replace(ctx.settings(), models_dir=str(target)))
                     folders.write_pointer(ctx.paths.data_dir, target)
-                    ctx_move.message = None
-                except OSError as exc:
+                except Exception as exc:
                     log.exception("Moving the models failed")
-                    ctx_move.message = f"Could not move the models: {exc}"
+                    ctx_move.problem = f"Could not move the models: {exc}"
+                finally:
+                    ctx_move.message = None
+                    ctx.scheduler.release_hold()
 
+            ctx_move.message = "Moving the models…"
             threading.Thread(target=move, daemon=True).start()
         return render_template("_models.html", **_settings_data(ctx))
 
@@ -1206,7 +1206,9 @@ def register(app: Flask) -> None:
     def settings_remove_models():
         """Remove downloaded models: never while a transcription runs; then back to setup."""
         ctx = _ctx()
-        if ctx_move.message or not ctx.scheduler.try_hold():
+        if ctx_move.message:
+            return render_template("_models.html", **_settings_data(ctx))
+        if not ctx.scheduler.try_hold():
             ctx_move.problem = "A transcription is running. Remove the models once it's done."
             return render_template("_models.html", **_settings_data(ctx))
         try:

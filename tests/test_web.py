@@ -820,3 +820,36 @@ def test_a_passage_that_cant_start_says_why_and_frees_the_queue(web):
     r = _post(client, f"/jobs/{job.id}/passage", json={"start": 1.0, "end": 2.0})
     assert r.status_code == 409 and "could not be transcribed" in r.get_json()["error"]
     assert ctx.scheduler.try_hold()
+
+
+def test_moving_the_models_holds_the_queue_and_a_failure_can_be_tried_again(web, monkeypatch):
+    from wavematerial.models import folders
+
+    ctx, client, tmp = web
+    client.set_cookie(COOKIE, "secret-token", domain="127.0.0.1")
+    (tmp / "drive").mkdir()
+    ctx.native = NativeHooks(pick_files=list, pick_folder=lambda: str(tmp / "drive"))
+
+    def change():
+        return _post(client, "/settings/models-folder").get_data(as_text=True)
+
+    assert ctx.scheduler.try_hold()  # something is being transcribed
+    assert "Move the models once it" in change()
+    ctx.scheduler.release_hold()
+
+    go, held = threading.Event(), []
+
+    def fail(*_):
+        held.append(not ctx.scheduler.try_hold())
+        go.wait(5)
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(folders, "move_models", fail)
+    assert "Moving the models" in change()
+    go.set()
+    deadline = time.monotonic() + 5
+    while ctx.scheduler._held and time.monotonic() < deadline:
+        time.sleep(0.02)
+    page = _get(client, "/settings/models").get_data(as_text=True)
+    assert held == [True] and "Could not move the models" in page
+    assert "Moving the models" not in page and ctx.scheduler.try_hold()

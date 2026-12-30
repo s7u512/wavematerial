@@ -8,12 +8,15 @@ live in its `.downloads` folder, so a download only ever needs room on one drive
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import tempfile
 from pathlib import Path
 
 from wavematerial.models.manifest import ModelSpec
+
+log = logging.getLogger(__name__)
 
 FOLDER_NAME = "WaveMaterial models"
 DOWNLOADS = ".downloads"
@@ -115,6 +118,45 @@ def remove_models(folder: Path, manifest: tuple[ModelSpec, ...], default: Path) 
     if ours and folder.is_dir() and not any(folder.iterdir()):
         folder.rmdir()
     return freed
+
+
+def move_models(source: Path, target: Path, manifest: tuple[ModelSpec, ...]) -> None:
+    """Move the models from `source` to `target`; if that fails, put them back and raise."""
+    target.mkdir(parents=True, exist_ok=True)
+    moved: list[tuple[Path, Path, dict[Path, int]]] = []
+    try:
+        for m in manifest:
+            old, new = m.folder(source), m.folder(target)
+            if old.exists() and not new.exists():
+                files = {
+                    f.relative_to(old): f.stat().st_size for f in old.rglob("*") if f.is_file()
+                }
+                moved.append((old, new, files))
+                shutil.move(old, new)
+    except OSError:
+        for old, new, files in moved:
+            _put_back(old, new, files)
+        raise
+
+
+def _put_back(old: Path, new: Path, files: dict[Path, int]) -> None:
+    """Undo one model's move, keeping whichever copy is whole (between drives, a move is a
+    copy and then a delete, and either can stop halfway)."""
+
+    def whole(folder: Path) -> bool:
+        return all(
+            (folder / f).is_file() and (folder / f).stat().st_size == size
+            for f, size in files.items()
+        )
+
+    try:
+        if whole(old):
+            shutil.rmtree(new, ignore_errors=True)
+        elif whole(new):
+            shutil.rmtree(old, ignore_errors=True)
+            shutil.move(new, old)
+    except OSError:
+        log.exception("Could not put %s back in %s", new, old)
 
 
 def write_pointer(data_dir: Path, folder: Path) -> None:

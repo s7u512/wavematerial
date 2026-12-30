@@ -62,3 +62,25 @@ def test_removing_deletes_only_the_models(tmp_path):
     (other / "notes.txt").write_text("mine", encoding="utf-8")
     folders.remove_models(other, MANIFEST, tmp_path / "default")
     assert sorted(p.name for p in other.iterdir()) == ["notes.txt"]  # never touched
+
+
+def test_a_failed_move_puts_every_model_back(tmp_path, monkeypatch):
+    source, target = tmp_path / "old", tmp_path / "new"
+    for m in MANIFEST:
+        m.folder(source).mkdir(parents=True)
+        (m.folder(source) / "x.bin").write_bytes(b"0" * 10)
+    real, calls = folders.shutil.move, []
+
+    def move(old, new):
+        calls.append(old)
+        if len(calls) == 2:  # the drive fills up halfway through the second model
+            new.mkdir(parents=True)
+            (new / "x.bin").write_bytes(b"0" * 4)
+            raise OSError(28, "No space left on device")
+        return real(old, new)
+
+    monkeypatch.setattr(folders.shutil, "move", move)
+    with pytest.raises(OSError):
+        folders.move_models(source, target, MANIFEST)
+    assert all((m.folder(source) / "x.bin").stat().st_size == 10 for m in MANIFEST)
+    assert not any(m.folder(target).exists() for m in MANIFEST)
