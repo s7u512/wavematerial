@@ -1,7 +1,7 @@
 # Using WaveMaterial
 
 A tour of every screen, in the order you meet them. The screenshots come from WaveMaterial
-1.2.0 run from source at 1920 × 1080, using two one-minute excerpts of the LibriVox dramatic
+1.3.0 run from source at 1920 × 1080, using two one-minute excerpts of the LibriVox dramatic
 reading of Chekhov's *The Seagull* (Act I; public domain), where each part has its own
 reader. Everything shown is what the app really produced from them, mistakes included; the
 speakers are named from the LibriVox cast.
@@ -165,7 +165,8 @@ turns to another.
 
 ### Find and replace
 
-**Ctrl+F** finds and **Ctrl+H** finds and replaces, one match at a time or all at once.
+**Ctrl+F** finds and **Ctrl+H** finds and replaces, one match at a time (each **Replace**
+goes on to the next match) or all at once.
 
 ![Find and replace with one match](demo/usage/17-editor-find-replace.png)
 
@@ -225,7 +226,8 @@ Where transcription runs (automatic picks the graphics card when it can), proces
 threads, the defaults for new recordings, the speech models with their folder and a
 **Verify all** check, **Remove downloaded models** (to get the space back; WaveMaterial asks
 for them again next time), and the once-a-day update check (on unless you turn it off; it only
-asks GitHub whether a newer release exists).
+asks GitHub whether a newer release exists). The models can be moved to another folder while
+nothing is being transcribed; if the move fails, they stay where they were.
 
 When a newer version exists, Settings says so and a small notice appears in the sidebar.
 The Windows installer and the Linux `.tar.gz` can then update themselves (from 1.1.0 on);

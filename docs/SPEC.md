@@ -9,7 +9,7 @@ before building it. Visual design: [`design/DESIGN.md`](../design/DESIGN.md).
   speaker-attributed **English** transcripts, with an editor to correct them.
 - Linux and Windows. Vulkan GPU first (integrated GPUs included), CPU as a fallback.
 - Speed budget: processing time ≤ 0.9 × audio length on integrated graphics like the
-  Radeon 660M (measured 0.23× there up to 1.1.0; about 0.1× on the 1.2.0 test machine).
+  Radeon 660M (measured 0.23× there up to 1.1.0; about 0.1× on the test machine since 1.2.0).
 - Offline after first run. The only network calls are the model downloads and the update
   check. No telemetry, no accounts.
 - **Not in 1.0.0:** other languages, CUDA, macOS, a light theme, live transcription,
@@ -42,7 +42,8 @@ before building it. Visual design: [`design/DESIGN.md`](../design/DESIGN.md).
   preferred.
 - The CPU uses physical cores − 1 threads, minimum 1.
 - If a job fails on the GPU (backend error or out of memory), it is rerun on the CPU from
-  its last saved stage, and the GPU is remembered as unreliable until the user resets it.
+  its last saved stage, once, even if that GPU was picked in Settings, and the GPU is
+  remembered as unreliable until the user resets it.
 - Settings can override the choice: auto, a specific Vulkan device, or CPU, plus a thread
   count.
 
@@ -64,7 +65,8 @@ before building it. Visual design: [`design/DESIGN.md`](../design/DESIGN.md).
   a newer database. Heavy work runs in one worker subprocess per job,
   never in the web server. Progress comes back as JSON lines over a pipe.
 - Controls: Pause (finish the current job, then stop the queue), Stop (cancel and keep the
-  saved stages), Resume, Retry (from the last good stage), reorder, and Delete.
+  saved stages), Resume, Retry (from the last good stage), reorder, and Delete. A deleted
+  job's id is not used again while its folder exists or the app runs.
 - On resume, the source file's fingerprint is checked; a changed or missing source fails
   with a clear message.
 - Only one instance of the app runs at a time.
@@ -144,7 +146,8 @@ update the user starts, which replaces it whole (see Updates).
   the models in a `WaveMaterial models` subfolder of the chosen folder, unless it already is
   one (models already there are reused). Folders WaveMaterial can't write to (tested by
   trying) and folders synced by OneDrive are refused. A chosen folder whose drive is gone
-  gets a message at launch instead of a download offer.
+  gets a message at launch instead of a download offer. Settings' move holds the queue, is
+  refused while a transcription runs, and puts the models back if it fails.
 - **Remove downloaded models** (Settings, every build; confirms; not while a transcription
   runs; then back to setup) and `wavematerial models --remove [--yes]` (asks unless `--yes`;
   refuses while the app runs) delete the models and partial downloads, and the folder only
@@ -206,6 +209,8 @@ update the user starts, which replaces it whole (see Updates).
   editor (else the newest finished one) and shows its name as "Last: …"; in the editor it is
   the active item and the open transcript is lit up in Recent; with no finished recording it
   is dimmed with "No transcripts yet". Recent lists the four newest finished recordings.
+- A page for something that no longer exists (say, a deleted recording) keeps the sidebar and
+  links back to the library.
 - A finished recording has **Edit transcript** as a button on its library row, as the first
   item in the row's menu, and as the primary button of its details drawer.
 - The sidebar has **Quit WaveMaterial** and a search over titles and transcript text. If no
@@ -273,7 +278,7 @@ update the user starts, which replaces it whole (see Updates).
 
 ## Support claims
 
-- WaveMaterial 1.2.0 is tested on one machine (Ryzen 5 9600X, GeForce RTX 5060 Ti through
+- WaveMaterial 1.3.0 is tested on one machine (Ryzen 5 9600X, GeForce RTX 5060 Ti through
   Vulkan, 15 GB RAM, Linux) with a few recordings; versions up to 1.1.0 were tested on a
   Ryzen 5 7535HS with a Radeon 660M (integrated, Vulkan), 14 GB RAM, Linux. Everything else
   is "untested, should work", and the README says so.

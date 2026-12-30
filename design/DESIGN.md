@@ -1,6 +1,6 @@
 # WaveMaterial: visual design
 
-The design system for the 1.2.0 UI. Behaviour is specified in
+The design system for the 1.3.0 UI. Behaviour is specified in
 [`docs/SPEC.md`](../docs/SPEC.md); the mock-ups show how it looks.
 
 ## Files
