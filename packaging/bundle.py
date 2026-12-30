@@ -107,9 +107,7 @@ LINUX = Target(
     # offer of its source; leaving it out avoids that. `_crypt` needs libcrypt.so.1, which
     # many distributions no longer ship.
     drop=(
-        "include",
         "share",
-        "lib/pkgconfig",
         "lib/itcl*",
         "lib/tcl9*",
         "lib/tk9*",
@@ -478,6 +476,9 @@ def main() -> int:
         into = ["--python", root / "bin" / f"python{PYVER}"]
     run("uv", "pip", "install", *into, "--require-hashes", "--no-deps", "-r", reqs, env=env)
     run("uv", "pip", "install", *into, "--no-deps", wheel, env=env)
+    if not windows:  # only now: pycairo and PyGObject are compiled against these headers
+        remove(root, "include")
+        remove(root, "lib/pkgconfig")
     # Console scripts carry the build path in their shebangs; the launcher replaces them.
     # direct_url.json records where the wheel was installed from.
     for script in (root / "bin").iterdir() if not windows else (site / "bin").glob("*"):
