@@ -14,6 +14,8 @@ Every user-visible change is recorded here. The format follows
 - A recording whose GPU fails now always continues on the processor. With a GPU picked in
   Settings it was retried on that GPU for ever, and with a GPU that reports no id it stayed
   on Transcribing.
+- After an unexpected error during a transcription, such as a full disk, the recording can
+  be deleted or retried without restarting WaveMaterial.
 
 ## [1.2.0] - 2026-11-22
 

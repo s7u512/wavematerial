@@ -158,10 +158,19 @@ class Scheduler:
                     self._run(job)
                 except Exception:
                     log.exception("Job %s failed unexpectedly", job.id)
-                    self.store.set_state(job.id, "failed", error="An unexpected error occurred.")
+                    self._abandon(job.id)
                 finally:
                     with self._wake:
                         self._claimed = None
+
+    def _abandon(self, job_id: int) -> None:
+        """After an unexpected error (say, a full disk): end the worker and free the queue."""
+        self._kill_worker()
+        self._proc = self._current = None
+        try:
+            self.store.set_state(job_id, "failed", error="An unexpected error occurred.")
+        except Exception:  # the disk may be full; the loop must go on
+            log.exception("Could not mark job %s as failed", job_id)
 
     # ---- holding the queue (one model at a time) ------------------------------------------
 

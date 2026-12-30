@@ -248,3 +248,25 @@ def test_a_failing_gpu_is_tried_once_even_if_picked_in_settings_or_without_an_id
     sched.start()
     assert "Test CPU" in wait_for(store, job.id, "done").device
     assert sum("the GPU failed" in e for e in read_events(sched.job_dir(job.id))) == 1
+
+
+def test_an_error_while_running_ends_the_worker_and_frees_the_queue(env, monkeypatch):
+    from wavematerial.jobs.events import StageClock
+
+    sched, store, source = env(sleep=2)
+
+    def full_disk(self, stage, fraction):
+        raise OSError(28, "No space left on device")
+
+    procs, kill = [], sched._kill_worker
+    monkeypatch.setattr(sched, "_kill_worker", lambda: (procs.append(sched._proc), kill()))
+    with monkeypatch.context() as m:
+        m.setattr(StageClock, "progress", full_disk)
+        job = sched.add(source, min_speakers=2, max_speakers=3)
+        sched.start()
+        wait_for(store, job.id, "failed")
+    deadline = time.monotonic() + 5
+    while sched.busy and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not sched.busy and procs[0].poll() is not None
+    sched.remove(job.id)  # not refused as still running
