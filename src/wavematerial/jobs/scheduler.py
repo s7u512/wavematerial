@@ -11,7 +11,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from wavematerial.config import Paths, Settings
@@ -183,10 +183,10 @@ class Scheduler:
             self._held = False
             self._wake.notify_all()
 
-    def _choice(self) -> Choice:
+    def _choice(self, settings: Settings | None = None) -> Choice:
         return choose(
             self.devices,
-            self.settings(),
+            settings or self.settings(),
             cores=self.cores,
             wsl=self.wsl,
             unreliable=self.store.unreliable_gpus(),
@@ -205,17 +205,14 @@ class Scheduler:
                 error=f"The file {job.source} has changed since it was added. Add it again.",
             )
             return
-        while True:  # loops once more only to rerun on the CPU after a GPU failure
-            choice = self._choice()
-            outcome = self._run_worker(job, choice)
-            if outcome == "gpu" and choice.backend == "vulkan" and choice.device_id:
-                log.warning(
-                    "GPU %s failed on job %s; rerunning on the CPU", choice.device_id, job.id
-                )
+        choice = self._choice()
+        if self._run_worker(job, choice) == "gpu":
+            log.warning("GPU %s failed on job %s; rerunning on the CPU", choice.device_id, job.id)
+            if choice.device_id:
                 self.store.mark_gpu_unreliable(choice.device_id, f"failed on job {job.id}")
-                log_event(self.job_dir(job.id), "the GPU failed; continuing on the processor")
-                continue
-            return
+            log_event(self.job_dir(job.id), "the GPU failed; continuing on the processor")
+            # The CPU by name: a GPU picked in Settings would be chosen again.
+            self._run_worker(job, self._choice(replace(self.settings(), device="cpu")))
 
     def _run_worker(self, job: Job, choice: Choice) -> str:
         job_dir = self.job_dir(job.id)

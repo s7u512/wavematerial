@@ -235,3 +235,16 @@ def test_a_1_1_0_library_is_brought_up_to_date_and_keeps_everything(tmp_path):
     assert store.add(source, min_speakers=1, max_speakers=2, start=False).state == "new"
     JobStore(db_path)  # opening it again changes nothing
     assert [j.id for j in store.all()][0] == 7
+
+
+@pytest.mark.parametrize("device_id", [IGPU.device_id, None])
+def test_a_failing_gpu_is_tried_once_even_if_picked_in_settings_or_without_an_id(env, device_id):
+    sched, store, source = env(gpu_fails_at="text")
+    if device_id:
+        sched.settings = lambda: Settings(device=f"vulkan:{device_id}")
+    else:
+        sched.devices = [CPU, Device("vulkan", "igpu", "Test GPU", None, 8 << 30)]
+    job = sched.add(source, min_speakers=2, max_speakers=3)
+    sched.start()
+    assert "Test CPU" in wait_for(store, job.id, "done").device
+    assert sum("the GPU failed" in e for e in read_events(sched.job_dir(job.id))) == 1

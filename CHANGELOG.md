@@ -11,6 +11,9 @@ Every user-visible change is recorded here. The format follows
   a restart.
 - Opening something that no longer exists shows a normal page with the sidebar and a link
   to the library, not a blank page with no way back.
+- A recording whose GPU fails now always continues on the processor. With a GPU picked in
+  Settings it was retried on that GPU for ever, and with a GPU that reports no id it stayed
+  on Transcribing.
 
 ## [1.2.0] - 2026-11-22
 
