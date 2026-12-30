@@ -1576,8 +1576,14 @@
     flushDirty(true);
     record("replace");
     const m = matches[current];
+    // Go on from after the new text, or a replacement that contains the search text would be
+    // found and replaced again. Counted without spaces, which re-splitting may change.
+    const done = nonSpace(joined(model.turns[m.turn]).slice(0, m.start) + replInput.value);
     replaceInTurn(m.turn, [m], replInput.value);
     afterReplace();
+    const next = matches.findIndex((n) => n.turn > m.turn
+      || (n.turn === m.turn && nonSpace(joined(model.turns[n.turn]).slice(0, n.start)) >= done));
+    current = matches.length ? Math.max(next, 0) : -1;
     if (matches.length) go(0);
   }
   function replaceAll() {
